@@ -16,4 +16,4 @@ CONCUR=${CONCUR#*: }
 echo $QUEUE
 echo $CONCUR
 
-python ${ROOTDIR}/video_worker/celeryapp.py worker --loglevel=info --concurrency=${CONCUR} -Q ${QUEUE} -n worker.%h
+python ${ROOTDIR}/video_worker/celeryapp.py worker --loglevel=info --concurrency=${CONCUR} -Q ${QUEUE} -n worker.%h --without-gossip --without-mingle
