@@ -1,8 +1,8 @@
-PyYAML==3.11
-boto==2.39.0
-nose==1.3.3
-requests==2.10.0
-celery==4.1.1
-# TODO! https://openedx.atlassian.net/browse/EDUCATOR-2279
-# this way is required when installing using `pip install requirements.txt` so that `encode_profiles.json` is accessible
--e git+https://github.com/Learningtribes/chunkey.git@master#egg=chunkey
+# Python 3.13 target pins (aligned with platform py313-internal where applicable).
+PyYAML==6.0.3
+boto3==1.42.97
+botocore==1.42.97
+requests==2.33.1
+celery==5.6.3
+kombu==5.6.2
+# chunkey: vendored in-repo at ./chunkey (plan A23); keep repo root on PYTHONPATH.

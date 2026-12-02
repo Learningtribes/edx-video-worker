@@ -3,9 +3,8 @@ Generates authorized Video Pipeline and VAL token.
 
 """
 
-import ast
 import logging
-import os
+
 import requests
 
 from video_worker.utils import get_config
@@ -40,7 +39,7 @@ def veda_tokengen():
         logger.error('[ENCODE_WORKER] VEDA token generation')
         return
 
-    veda_token = ast.literal_eval(veda_token_response.text)['access_token']
+    veda_token = veda_token_response.json()['access_token']
 
     # Authorize token
     """
@@ -73,7 +72,8 @@ def val_tokengen():
         'client_id': settings['val_client_id'],
         'client_secret': settings['val_secret_key'],
         'username': settings['val_username'],
-        'password': settings['val_password']
+        'password': settings['val_password'],
+        'token_type': 'jwt',
     }
 
     response = requests.post(settings['val_token_url'] + '/', data=payload, timeout=settings['global_timeout'])
@@ -82,4 +82,4 @@ def val_tokengen():
         logger.error('[ENCODE_WORKER] VAL token generation')
         return
 
-    return ast.literal_eval(response.text)['access_token']
+    return response.json()['access_token']

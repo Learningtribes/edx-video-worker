@@ -10,11 +10,12 @@ import subprocess
 from uuid import uuid4
 
 import requests
-from boto.exception import S3ResponseError
-from boto.s3.connection import S3Connection
-from boto.s3.key import Key
+from video_worker.s3_utils import S3Error, s3_client, upload_file
 
-import generate_apitoken
+try:
+    import video_worker.generate_apitoken as generate_apitoken
+except ImportError:
+    import generate_apitoken
 from video_worker.utils import get_config
 from video_worker.utils import build_url
 
@@ -123,36 +124,38 @@ class VideoImages(object):
         Upload auto generated images to S3.
         """
         if self.settings['onsite_worker'] is True:
-            s3_connection = S3Connection(
+            client = s3_client(
                 self.settings['edx_access_key_id'],
-                self.settings['edx_secret_access_key']
+                self.settings['edx_secret_access_key'],
             )
         else:
-            s3_connection = S3Connection()
-
-        try:
-            bucket = s3_connection.get_bucket(self.settings['aws_video_images_bucket'])
-        except S3ResponseError:
-            logger.error('[ENCODE_WORKER] : Invalid Storage Bucket for Video Images')
-            return
+            client = s3_client()
 
         image_keys = []
-        for generated_image in generated_images:
-            upload_key = Key(bucket)
-            upload_key.key = build_url(
-                self.settings['instance_prefix'],
-                self.settings['aws_video_images_prefix'],
-                os.path.basename(generated_image)
-            )
-            # image path is stored in edxval without `instance_prefix`
-            image_keys.append(
-                build_url(
+        try:
+            for generated_image in generated_images:
+                key = build_url(
+                    self.settings['instance_prefix'],
                     self.settings['aws_video_images_prefix'],
                     os.path.basename(generated_image)
                 )
-            )
-            upload_key.set_contents_from_filename(generated_image)
-            upload_key.set_acl('public-read')
+                # image path is stored in edxval without `instance_prefix`
+                image_keys.append(
+                    build_url(
+                        self.settings['aws_video_images_prefix'],
+                        os.path.basename(generated_image)
+                    )
+                )
+                upload_file(
+                    client,
+                    generated_image,
+                    self.settings['aws_video_images_bucket'],
+                    key,
+                    acl='public-read',
+                )
+        except S3Error:
+            logger.error('[ENCODE_WORKER] : Invalid Storage Bucket for Video Images')
+            return
 
         return image_keys
 

@@ -1,5 +1,7 @@
 
 *.pyc
+.venv-py313/
+.venv/
 
 VEDA_WORKING/
 

@@ -1,4 +1,3 @@
-from __future__ import absolute_import
 """
 
 Start Celery Worker (if VEDA-attached node)
@@ -7,6 +6,7 @@ Start Celery Worker (if VEDA-attached node)
 from celery import Celery
 import os
 import shutil
+import subprocess
 
 from video_worker.utils import get_config
 from video_worker.global_vars import ENCODE_WORK_DIR
@@ -47,19 +47,17 @@ app = cel_start()
 
 @app.task(name='worker_encode')
 def worker_task_fire(veda_id, encode_profile, jobid):
-    task_command = os.path.join(
-        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-        'bin',
-        'video_worker_cli'
-    )
-    task_command += ' '
-    task_command += '-v ' + veda_id
-    task_command += ' '
-    task_command += '-e ' + encode_profile
-    task_command += ' '
-    task_command += '-j ' + jobid
-
-    os.system(task_command)
+    task_command = [
+        os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            'bin',
+            'video_worker_cli',
+        ),
+        '-v', veda_id,
+        '-e', encode_profile,
+        '-j', jobid,
+    ]
+    subprocess.run(task_command, check=False)
 
     """
     Add secondary directory protection

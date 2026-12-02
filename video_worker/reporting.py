@@ -3,14 +3,18 @@ Quick and dirty error handling & logging
 
 """
 
-import boto.ses
+import boto3
+from botocore.exceptions import NoCredentialsError
 import os
 import socket
 import sys
 import yaml
 
 
-from global_vars import *
+try:
+    from video_worker.global_vars import *
+except ImportError:
+    from global_vars import *
 
 
 class Credentials(object):
@@ -27,7 +31,7 @@ class Credentials(object):
             return None
         with open(self.auth_yaml, 'r') as stream:
             try:
-                return yaml.load(stream)
+                return yaml.safe_load(stream)
             except yaml.YAMLError as exc:
                 return None
 
@@ -104,13 +108,18 @@ class EmailAlert(object):
         email_body += self.ipaddy
         email_body += ' : This worker has been terminated\n'
 
-        conn = boto.ses.connect_to_region('us-east-1')
+        try:
+            client = boto3.client('ses', region_name='us-east-1')
+        except NoCredentialsError:
+            return
 
-        conn.send_email(
-            self.sender,
-            email_subject,
-            email_body,
-            self.recipients
+        client.send_email(
+            Source=self.sender,
+            Destination={'ToAddresses': list(self.recipients)},
+            Message={
+                'Subject': {'Data': email_subject},
+                'Body': {'Text': {'Data': email_body}},
+            },
         )
 
 

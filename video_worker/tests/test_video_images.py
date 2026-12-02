@@ -6,13 +6,13 @@ import tempfile
 import unittest
 
 import yaml
-from boto.s3.connection import S3Connection
+import boto3
 from ddt import data, ddt, unpack
-from mock import Mock, patch
-from moto import mock_s3_deprecated
+from unittest.mock import Mock, patch
+from moto import mock_aws
 from PIL import Image
 
-from utils import TEST_INSTANCE_YAML
+from video_worker.tests.utils import TEST_INSTANCE_YAML
 from video_worker import video_images
 
 
@@ -37,7 +37,7 @@ class VideoImagesTest(unittest.TestCase):
         )
         self.source_file = 'test.mp4'
         with open(TEST_INSTANCE_YAML, 'r') as stream:
-            self.settings = yaml.load(stream)
+            self.settings = yaml.safe_load(stream)
 
     @patch.object(video_images.VideoImages, 'generate', return_value = ['a/1.png'])
     @patch.object(video_images.VideoImages, 'upload', return_value = ['s3://images/a/1.png'])
@@ -76,6 +76,10 @@ class VideoImagesTest(unittest.TestCase):
         """
         self.assertEqual(video_images.VideoImages.calculate_positions(duration), positions)
 
+    @unittest.skipUnless(
+        __import__('shutil').which('ffmpeg'),
+        'ffmpeg is required for VideoImages.generate',
+    )
     def test_generate(self):
         """
         Verify that VideoImages.generate method works as expected.
@@ -133,13 +137,13 @@ class VideoImagesTest(unittest.TestCase):
             self.assertEqual(mock_post.called, post_called)
             self.assertEqual(mock_post.call_count, post_call_count)
 
-    @mock_s3_deprecated
+    @mock_aws
     def test_upload_image_keys(self):
         """
         Verify that VideoImages.upload construct correct s3 keys.
         """
-        conn = S3Connection()
-        conn.create_bucket(self.settings['aws_video_images_bucket'])
+        conn = boto3.client('s3', region_name='us-east-1')
+        conn.create_bucket(Bucket=self.settings['aws_video_images_bucket'])
 
         s3_image_keys = video_images.VideoImages(
             video_object=MockVideo,

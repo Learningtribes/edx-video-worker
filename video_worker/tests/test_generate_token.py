@@ -6,7 +6,7 @@ import json
 import unittest
 
 from ddt import ddt, data, unpack
-from mock import Mock, patch
+from unittest.mock import Mock, patch
 
 from video_worker.generate_apitoken import val_tokengen, veda_tokengen
 from video_worker.tests.utils import TEST_INSTANCE_YAML_FILE
@@ -14,6 +14,13 @@ from video_worker.utils import get_config
 
 
 WORKER_SETTINGS = get_config(yaml_config_file=TEST_INSTANCE_YAML_FILE)
+
+
+def _json_response(status_code, payload, text=''):
+    """Build a requests-like Mock with both .text and .json()."""
+    response = Mock(status_code=status_code, text=text or json.dumps(payload), content=payload)
+    response.json = Mock(return_value=payload)
+    return response
 
 
 @ddt
@@ -29,7 +36,7 @@ class GenerateApiTokenTest(unittest.TestCase):
         """
         Tests `veda_tokengen` method logs correct error message.
         """
-        mock_post.return_value = Mock(status_code=400, text='', content={})
+        mock_post.return_value = _json_response(400, {})
         response = veda_tokengen()
         self.assertFalse(response)
         mock_logger.error.assert_called_with('[ENCODE_WORKER] VEDA token generation')
@@ -41,13 +48,9 @@ class GenerateApiTokenTest(unittest.TestCase):
         Tests `veda_tokengen` method logs correct error message when authorization fails.
         """
         access_token = 'dummy-val-token'
-        response_data = json.dumps({
-            'access_token': access_token
-        })
-        # Mock request multiple times with different responses.
         mock_post.side_effect = [
-            Mock(status_code=200, text=response_data, content=response_data),
-            Mock(status_code=400, text='', content={})
+            _json_response(200, {'access_token': access_token}),
+            _json_response(400, {}),
         ]
         response = veda_tokengen()
         self.assertFalse(response)
@@ -59,10 +62,11 @@ class GenerateApiTokenTest(unittest.TestCase):
         Tests `veda_tokengen` method works correctly.
         """
         access_token = 'dummy-val-token'
-        response_data = json.dumps({
-            'access_token': access_token
-        })
-        mock_post.return_value = Mock(status_code=200, text=response_data, content=response_data)
+        auth_body = json.dumps({'access_token': access_token})
+        token_resp = _json_response(200, {'access_token': access_token})
+        auth_resp = Mock(status_code=200, text=auth_body)
+        auth_resp.json = Mock(return_value={'access_token': access_token})
+        mock_post.side_effect = [token_resp, auth_resp]
         response = veda_tokengen()
         response = json.loads(response)
         self.assertEqual(response['access_token'], access_token)
@@ -73,7 +77,7 @@ class GenerateApiTokenTest(unittest.TestCase):
         """
         Tests `val_tokengen` method logs correct error message.
         """
-        mock_post.return_value = Mock(status_code=400, text='', content={})
+        mock_post.return_value = _json_response(400, {})
         response = val_tokengen()
         self.assertFalse(response)
         mock_logger.error.assert_called_with('[ENCODE_WORKER] VAL token generation')
@@ -84,9 +88,6 @@ class GenerateApiTokenTest(unittest.TestCase):
         Tests `val_tokengen` method works correctly.
         """
         access_token = 'dummy-val-token'
-        response_data = json.dumps({
-            'access_token': access_token
-        })
-        mock_post.return_value = Mock(status_code=200, text=response_data, content=response_data)
+        mock_post.return_value = _json_response(200, {'access_token': access_token})
         response = val_tokengen()
         self.assertEqual(response, access_token)
