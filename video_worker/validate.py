@@ -20,7 +20,10 @@ import os
 import subprocess
 import sys
 
-from reporting import Output
+try:
+    from video_worker.reporting import Output
+except ImportError:
+    from reporting import Output
 from video_worker.utils import get_config
 
 settings = get_config()

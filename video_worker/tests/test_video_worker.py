@@ -7,7 +7,7 @@ import unittest
 
 from ddt import ddt, data, unpack
 from botocore.exceptions import ClientError
-from mock import Mock, patch
+from unittest.mock import Mock, patch
 
 from video_worker import VideoWorker, logger as video_worker_logger, deliverable_route
 from video_worker.abstractions import Video

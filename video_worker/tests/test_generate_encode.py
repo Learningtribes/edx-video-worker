@@ -6,7 +6,7 @@ import os
 import unittest
 
 from ddt import ddt, data, unpack
-from mock import patch
+from unittest.mock import patch
 
 from video_worker.abstractions import Video, Encode
 from video_worker.global_vars import ENCODE_WORK_DIR, TARGET_ASPECT_RATIO, ENFORCE_TARGET_ASPECT

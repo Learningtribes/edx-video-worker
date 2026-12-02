@@ -7,7 +7,7 @@ import json
 import unittest
 
 from ddt import ddt, data, unpack
-from mock import Mock, patch
+from unittest.mock import Mock, patch
 
 from video_worker.abstractions import Video
 from video_worker.api_communicate import UpdateAPIStatus

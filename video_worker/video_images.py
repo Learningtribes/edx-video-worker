@@ -12,7 +12,10 @@ from uuid import uuid4
 import requests
 from video_worker.s3_utils import S3Error, s3_client, upload_file
 
-import generate_apitoken
+try:
+    import video_worker.generate_apitoken as generate_apitoken
+except ImportError:
+    import generate_apitoken
 from video_worker.utils import get_config
 from video_worker.utils import build_url
 

@@ -11,7 +11,10 @@ from chunkey import Chunkey
 
 from video_worker.abstractions import Video, Encode
 from video_worker.api_communicate import UpdateAPIStatus
-from celeryapp import deliverable_route
+try:
+    from video_worker.celeryapp import deliverable_route
+except ImportError:
+    from celeryapp import deliverable_route
 from video_worker.generate_encode import CommandGenerate
 from video_worker.generate_delivery import Deliverable
 

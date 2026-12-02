@@ -11,11 +11,23 @@ import json
 import logging
 import requests
 
-from reporting import Output
-import generate_apitoken
+try:
+    from video_worker.reporting import Output
+except ImportError:
+    from reporting import Output
+try:
+    import video_worker.generate_apitoken as generate_apitoken
+except ImportError:
+    import generate_apitoken
 from video_worker.utils import get_config
-from global_vars import *
-from validate import ValidateVideo
+try:
+    from video_worker.global_vars import *
+except ImportError:
+    from global_vars import *
+try:
+    from video_worker.validate import ValidateVideo
+except ImportError:
+    from validate import ValidateVideo
 
 
 """Disable insecure warning for requests lib"""

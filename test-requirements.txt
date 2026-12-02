@@ -3,3 +3,4 @@ Pillow==12.2.0
 coverage==7.10.6
 moto==5.2.5
 # Dropped: mock (use unittest.mock), nose, pep8, edx-lint.
+pytest==8.4.2

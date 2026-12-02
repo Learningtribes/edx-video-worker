@@ -7,7 +7,7 @@ from unittest import TestCase
 
 import yaml
 from ddt import data, ddt, unpack
-from mock import patch
+from unittest.mock import patch
 
 from video_worker import utils
 

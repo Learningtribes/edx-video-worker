@@ -6,7 +6,7 @@ import json
 import unittest
 
 from ddt import ddt, data, unpack
-from mock import Mock, patch
+from unittest.mock import Mock, patch
 
 from video_worker.generate_apitoken import val_tokengen, veda_tokengen
 from video_worker.tests.utils import TEST_INSTANCE_YAML_FILE

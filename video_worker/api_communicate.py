@@ -10,7 +10,10 @@ from functools import reduce
 import requests
 import sys
 
-import generate_apitoken
+try:
+    import video_worker.generate_apitoken as generate_apitoken
+except ImportError:
+    import generate_apitoken
 from video_worker.utils import get_config
 
 

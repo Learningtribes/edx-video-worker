@@ -2,7 +2,7 @@
 Common utils.
 """
 import os
-import urllib
+import urllib.parse
 import yaml
 
 
@@ -25,7 +25,10 @@ def build_url(*urls, **query_params):
     """
     url = '/'.join(item.strip('/') for item in urls if item)
     if query_params:
-        url = '{}?{}'.format(url, urllib.urlencode(query_params))
+        url = '{}?{}'.format(
+            url,
+            urllib.parse.urlencode(sorted(query_params.items())),
+        )
 
     return url
 

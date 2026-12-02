@@ -17,7 +17,10 @@ import os
 import sys
 
 from video_worker.utils import get_config
-from global_vars import ENCODE_WORK_DIR, TARGET_ASPECT_RATIO, ENFORCE_TARGET_ASPECT
+try:
+    from video_worker.global_vars import ENCODE_WORK_DIR, TARGET_ASPECT_RATIO, ENFORCE_TARGET_ASPECT
+except ImportError:
+    from global_vars import ENCODE_WORK_DIR, TARGET_ASPECT_RATIO, ENFORCE_TARGET_ASPECT
 
 logger = logging.getLogger(__name__)
 

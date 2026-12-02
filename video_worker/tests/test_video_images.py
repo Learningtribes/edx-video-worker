@@ -8,11 +8,11 @@ import unittest
 import yaml
 import boto3
 from ddt import data, ddt, unpack
-from mock import Mock, patch
-from moto import mock_s3_deprecated
+from unittest.mock import Mock, patch
+from moto import mock_aws
 from PIL import Image
 
-from utils import TEST_INSTANCE_YAML
+from video_worker.tests.utils import TEST_INSTANCE_YAML
 from video_worker import video_images
 
 
@@ -133,7 +133,7 @@ class VideoImagesTest(unittest.TestCase):
             self.assertEqual(mock_post.called, post_called)
             self.assertEqual(mock_post.call_count, post_call_count)
 
-    @mock_s3_deprecated
+    @mock_aws
     def test_upload_image_keys(self):
         """
         Verify that VideoImages.upload construct correct s3 keys.

@@ -11,7 +11,10 @@ import sys
 import yaml
 
 
-from global_vars import *
+try:
+    from video_worker.global_vars import *
+except ImportError:
+    from global_vars import *
 
 
 class Credentials(object):
