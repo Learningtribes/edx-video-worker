@@ -5,4 +5,6 @@ botocore==1.42.97
 requests==2.33.1
 celery==5.6.3
 kombu==5.6.2
+# Explicit pin: under linux/amd64 (qemu) pip sometimes fails to resolve click-repl → prompt_toolkit.
+prompt_toolkit==3.0.52
 # chunkey: vendored in-repo at ./chunkey (plan A23); keep repo root on PYTHONPATH.

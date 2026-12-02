@@ -27,3 +27,7 @@ test_videofiles/
 
 ### VisualStudioCode ###
 .vscode/*
+
+# Prefetched A29 ffmpeg pin (run docker/fetch-ffmpeg.sh; do not commit the binary)
+docker/vendor/*.tar.xz
+docker/vendor/*.partial
