@@ -76,6 +76,10 @@ class VideoImagesTest(unittest.TestCase):
         """
         self.assertEqual(video_images.VideoImages.calculate_positions(duration), positions)
 
+    @unittest.skipUnless(
+        __import__('shutil').which('ffmpeg'),
+        'ffmpeg is required for VideoImages.generate',
+    )
     def test_generate(self):
         """
         Verify that VideoImages.generate method works as expected.
@@ -138,8 +142,8 @@ class VideoImagesTest(unittest.TestCase):
         """
         Verify that VideoImages.upload construct correct s3 keys.
         """
-        conn = boto3.client('s3')
-        conn.create_bucket(self.settings['aws_video_images_bucket'])
+        conn = boto3.client('s3', region_name='us-east-1')
+        conn.create_bucket(Bucket=self.settings['aws_video_images_bucket'])
 
         s3_image_keys = video_images.VideoImages(
             video_object=MockVideo,

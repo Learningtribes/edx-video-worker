@@ -14,6 +14,13 @@ from video_worker.api_communicate import UpdateAPIStatus
 from video_worker.tests.utils import TEST_INSTANCE_YAML_FILE
 from video_worker.utils import get_config
 
+
+def _json_response(status_code, payload):
+    body = json.dumps(payload)
+    response = Mock(status_code=status_code, text=body, content=body)
+    response.json = Mock(return_value=payload)
+    return response
+
 WORKER_SETTINGS = get_config(yaml_config_file=TEST_INSTANCE_YAML_FILE)
 
 
@@ -248,9 +255,10 @@ class ApiCommunicateTest(unittest.TestCase):
             }]
         })
 
-        mock_get.return_value = Mock(status_code=get_status_code, text=response_data, content=response_data)
-        mock_post.return_value = Mock(status_code=post_status_code, text=response_data, content=response_data)
-        mock_put.return_value = Mock(status_code=post_status_code, text=response_data, content=response_data)
+        payload = json.loads(response_data)
+        mock_get.return_value = _json_response(get_status_code, payload)
+        mock_post.return_value = _json_response(post_status_code, payload)
+        mock_put.return_value = _json_response(post_status_code, payload)
         communicate_api = self.setup_api(
             VideoObject=self.Video,
             val_video_status=self.val_video_status,
@@ -293,7 +301,7 @@ class ApiCommunicateTest(unittest.TestCase):
                 'id': 123
             }]
         })
-        mock_get.return_value = Mock(status_code=get_status_code, text=response_data, content=response_data)
+        mock_get.return_value = _json_response(get_status_code, json.loads(response_data))
         communicate_api = self.setup_api(
             VideoObject=self.Video if send_video_object else None
         )
