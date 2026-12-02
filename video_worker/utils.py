@@ -66,4 +66,5 @@ def get_config(yaml_config_file=DEFAULT_CONFIG_FILE_NAME):
     for key, entry in default_dict.items():
         config_dict.setdefault(key, entry)
 
-    return dict(config_dict, **static_config_dict)
+    # Static defaults first; instance/test config wins on conflict.
+    return dict(static_config_dict, **config_dict)
