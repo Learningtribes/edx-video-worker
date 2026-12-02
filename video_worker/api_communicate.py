@@ -2,11 +2,11 @@
 This module is responsible for communication with edx-video-pipeline like sending veda and val status.
 """
 
-import ast
 import json
 import logging
 import os
 import operator
+from functools import reduce
 import requests
 import sys
 
@@ -200,7 +200,7 @@ class UpdateAPIStatus:
 
         elif r1.status_code == 200:
             # ID is previously extant
-            val_api_return = ast.literal_eval(r1.text)
+            val_api_return = r1.json()
             # extract course ids, courses will be a list of dicts, [{'course_id': 'image_name'}]
             course_ids = reduce(operator.concat, (d.keys() for d in val_api_return['courses']))
 

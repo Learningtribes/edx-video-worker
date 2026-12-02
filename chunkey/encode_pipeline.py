@@ -189,7 +189,7 @@ class VideoPipeline(object):
 
         '''
         encode_profiles = self.settings.TRANSCODE_PROFILES
-        for profile_name, profile in encode_profiles.iteritems():
+        for profile_name, profile in encode_profiles.items():
             ffcommand = ['ffmpeg -y -i']
             ffcommand.append(self.mezz_file)
             """
@@ -297,7 +297,7 @@ class VideoPipeline(object):
 
         '''
         encode_profiles = self.settings.TRANSCODE_PROFILES
-        for profile_name, profile in encode_profiles.iteritems():
+        for profile_name, profile in encode_profiles.items():
             T1 = TransportStream()
             """
             TS manifest
