@@ -5,4 +5,4 @@ botocore==1.42.97
 requests==2.33.1
 celery==5.6.3
 kombu==5.6.2
-# chunkey: dead git URL removed. Vendored port lands in a follow-up change (plan A23).
+# chunkey: vendored in-repo at ./chunkey (plan A23); keep repo root on PYTHONPATH.

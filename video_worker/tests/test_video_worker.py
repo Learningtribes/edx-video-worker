@@ -6,7 +6,7 @@ import os
 import unittest
 
 from ddt import ddt, data, unpack
-from boto.exception import S3ResponseError
+from botocore.exceptions import ClientError
 from mock import Mock, patch
 
 from video_worker import VideoWorker, logger as video_worker_logger, deliverable_route
@@ -325,8 +325,8 @@ class VideoWorkerTest(unittest.TestCase):
             }
         )
     )
-    @patch('boto.s3.connection.S3Connection.__init__')
-    @patch('boto.s3.connection.S3Connection.get_bucket')
+    @patch('video_worker.__init__.s3_client')
+    @patch('video_worker.__init__.download_file')
     @patch.object(video_worker_logger, 'error')
     @patch('os.path.exists')
     @patch('video_worker.validate.ValidateVideo.validate')
@@ -351,9 +351,9 @@ class VideoWorkerTest(unittest.TestCase):
         mock_get_bucket.return_value = bucket
         mock_valid.return_value = data.get('validate_valid', False)
 
-        # Throw S3ResponseError on `s3connection.get_bucket`
+        # Throw ClientError on `s3connection.get_bucket`
         if not data.get('mock_get_bucket', True):
-            mock_get_bucket.side_effect = S3ResponseError(403, 'Forbidden', 'Dummy S3ResponseError.')
+            mock_get_bucket.side_effect = ClientError(403, 'Forbidden', 'Dummy ClientError.')
 
         # Add dummy s3 bucket info to settings.
         worker_settings.update({

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 import yaml
-from boto.s3.connection import S3Connection
+import boto3
 from ddt import data, ddt, unpack
 from mock import Mock, patch
 from moto import mock_s3_deprecated
@@ -138,7 +138,7 @@ class VideoImagesTest(unittest.TestCase):
         """
         Verify that VideoImages.upload construct correct s3 keys.
         """
-        conn = S3Connection()
+        conn = boto3.client('s3')
         conn.create_bucket(self.settings['aws_video_images_bucket'])
 
         s3_image_keys = video_images.VideoImages(

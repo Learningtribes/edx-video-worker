@@ -3,7 +3,8 @@ Quick and dirty error handling & logging
 
 """
 
-import boto.ses
+import boto3
+from botocore.exceptions import NoCredentialsError
 import os
 import socket
 import sys
@@ -104,13 +105,18 @@ class EmailAlert(object):
         email_body += self.ipaddy
         email_body += ' : This worker has been terminated\n'
 
-        conn = boto.ses.connect_to_region('us-east-1')
+        try:
+            client = boto3.client('ses', region_name='us-east-1')
+        except NoCredentialsError:
+            return
 
-        conn.send_email(
-            self.sender,
-            email_subject,
-            email_body,
-            self.recipients
+        client.send_email(
+            Source=self.sender,
+            Destination={'ToAddresses': list(self.recipients)},
+            Message={
+                'Subject': {'Data': email_subject},
+                'Body': {'Text': {'Data': email_body}},
+            },
         )
 
 

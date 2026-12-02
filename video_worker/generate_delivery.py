@@ -1,19 +1,15 @@
 """
 Gets specified Video and Encode object, and delivers file to endpoint
 from VEDA_WORK_DIR, retrieves and checks URL, and passes info to objects
-
 """
 
-import boto
-import boto.s3
-from boto.s3.key import Key
 import hashlib
 import logging
 import os
-import sys
 import shutil
 
-from global_vars import MULTI_UPLOAD_BARRIER, ENCODE_WORK_DIR
+from video_worker.global_vars import MULTI_UPLOAD_BARRIER, ENCODE_WORK_DIR
+from video_worker.s3_utils import S3Error, s3_client, upload_file
 from video_worker.utils import get_config
 
 
@@ -71,12 +67,7 @@ class Deliverable(object):
                 logger.error('[ENCODE_WORKER] check LOCAL_STORAGE value')
                 return False
         else:
-            if self.upload_filesize < MULTI_UPLOAD_BARRIER:
-                # Upload single part
-                self.delivered = self._s3_upload()
-            else:
-                # Upload multipart
-                self.delivered = self._boto_multipart()
+            self.delivered = self._s3_upload()
 
         if self.delivered is False:
             return None
@@ -94,91 +85,32 @@ class Deliverable(object):
             ))
         return True
 
+    def _s3_client(self):
+        if settings['onsite_worker'] is True:
+            return s3_client(
+                settings['veda_access_key_id'],
+                settings['veda_secret_access_key'],
+            )
+        return s3_client()
+
     def _s3_upload(self):
         """
-        Upload single part (under threshold in node_config)
-        node_config MULTI_UPLOAD_BARRIER
+        Upload (auto single-/multipart via boto3 TransferManager).
         """
-        if settings['onsite_worker'] is True:
-            conn = boto.connect_s3(
-                settings['veda_access_key_id'],
-                settings['veda_secret_access_key']
+        try:
+            upload_file(
+                self._s3_client(),
+                os.path.join(self.workdir, self.output_file),
+                settings['veda_deliverable_bucket'],
+                self.output_file,
+                multipart_threshold=MULTI_UPLOAD_BARRIER,
+                multipart_chunksize=10 * 1024 * 1024,
             )
-        else:
-            conn = boto.connect_s3()
-        delv_bucket = conn.get_bucket(settings['veda_deliverable_bucket'])
-
-        upload_key = Key(delv_bucket)
-        upload_key.key = self.output_file
-        upload_key.set_contents_from_filename(
-            os.path.join(self.workdir, self.output_file)
-        )
-        return True
-
-    def _boto_multipart(self):
-        """
-        Split file into chunks, upload chunks
-
-        NOTE: this should never happen, as your files should be much
-        smaller than this, but one never knows
-        """
-        if not os.path.exists(
-            os.path.join(
-                self.workdir,
-                self.output_file.split('.')[0]
-            )
-        ):
-            os.mkdir(os.path.join(
-                self.workdir,
-                self.output_file.split('.')[0]
-            ))
-
-        os.chdir(
-            os.path.join(self.workdir, self.output_file.split('.')[0])
-        )
-
-        # Split File into chunks
-        split_command = 'split -b10m -a5'  # 5 part names of 5mb
-        sys.stdout.write('%s : %s\n' % (self.output_file, 'Generating Multipart'))
-        os.system(' '.join((split_command, os.path.join(self.workdir, self.output_file))))
-        sys.stdout.flush()
-
-        # Connect to s3
-        if settings['onsite_worker'] is True:
-            conn = boto.connect_s3(
-                settings['veda_access_key_id'],
-                settings['veda_secret_access_key']
-            )
-        else:
-            conn = boto.connect_s3()
-        b = conn.lookup(settings['veda_deliverable_bucket'])
-
-        if b is None:
+            return True
+        except S3Error:
             logger.error(
-                '[ENCODE_WORKER] : {file} Deliverable Fail: s3 Bucket Connection Error'.format(
+                '[ENCODE_WORKER] : {file} Deliverable Fail: s3 upload error'.format(
                     file=self.output_file
                 )
             )
             return False
-
-        # Upload and stitch parts
-        mp = b.initiate_multipart_upload(self.output_file)
-
-        x = 1
-        for fle in sorted(os.listdir(
-            os.path.join(
-                self.workdir,
-                self.output_file.split('.')[0]
-            )
-        )):
-            sys.stdout.write('%s : %s\r' % (fle, 'uploading part'))
-            fp = open(fle, 'rb')
-            mp.upload_part_from_file(fp, x)
-            fp.close()
-            sys.stdout.flush()
-            x += 1
-        sys.stdout.write('\n')
-        mp.complete_upload()
-        # Clean up multipart
-        shutil.rmtree(os.path.join(self.workdir, self.output_file.split('.')[0]))
-        return True

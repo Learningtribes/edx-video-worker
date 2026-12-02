@@ -2,14 +2,11 @@
 Generate a serial transcode stream from a VEDA instance via Celery.
 """
 
-import boto
 import logging
 import os
 import subprocess
 import shutil
 
-from boto.s3.connection import S3Connection
-from boto.exception import S3ResponseError
 from chunkey import Chunkey
 
 from video_worker.abstractions import Video, Encode
@@ -23,19 +20,13 @@ from video_worker.global_vars import (
     ENCODE_WORK_DIR,
     VAL_TRANSCODE_STATUS,
     NODE_TRANSCODE_STATUS,
-    BOTO_TIMEOUT
 )
 from video_worker.reporting import Output
+from video_worker.s3_utils import S3Error, download_file, s3_client
 from video_worker.validate import ValidateVideo
 from video_worker.video_images import VideoImages
 from video_worker.utils import get_config
 
-try:
-    boto.config.add_section('Boto')
-except:
-    pass
-
-boto.config.set('Boto', 'http_socket_timeout', BOTO_TIMEOUT)
 logging.basicConfig(level=logging.INFO)
 logging.getLogger("requests").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
@@ -246,17 +237,12 @@ class VideoWorker(object):
                     return
             else:
                 if self.settings['onsite_worker'] is True:
-                    conn = S3Connection(
+                    client = s3_client(
                         self.settings['veda_access_key_id'],
-                        self.settings['veda_secret_access_key']
+                        self.settings['veda_secret_access_key'],
                     )
                 else:
-                    conn = S3Connection()
-                try:
-                    bucket = conn.get_bucket(self.settings['veda_s3_hotstore_bucket'])
-                except S3ResponseError:
-                    logger.error('[ENCODE_WORKER] Invalid hotstore S3 bucket')
-                    return
+                    client = s3_client()
 
                 if self.VideoObject.mezz_extension is not None and len(self.VideoObject.mezz_extension) > 0:
                     self.source_file = '.'.join((
@@ -265,17 +251,19 @@ class VideoWorker(object):
                     ))
                 else:
                     self.source_file = self.VideoObject.veda_id
-                source_key = bucket.get_key(self.source_file)
 
-                if source_key is None:
-                    logger.error('[ENCODE_WORKER] : {id} S3 Intake object not found'.format(
+                try:
+                    download_file(
+                        client,
+                        self.settings['veda_s3_hotstore_bucket'],
+                        self.source_file,
+                        os.path.join(self.workdir, self.source_file),
+                    )
+                except S3Error:
+                    logger.error('[ENCODE_WORKER] : {id} S3 Intake object not found / invalid bucket'.format(
                         id=self.VideoObject.val_id
                     ))
                     return
-
-                source_key.get_contents_to_filename(
-                    os.path.join(self.workdir, self.source_file)
-                )
 
                 if not os.path.exists(os.path.join(self.workdir, self.source_file)):
                     logger.error('[ENCODE_WORKER] : {id} engine intake download error'.format(
