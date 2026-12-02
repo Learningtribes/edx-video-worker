@@ -27,7 +27,7 @@ class Credentials(object):
             return None
         with open(self.auth_yaml, 'r') as stream:
             try:
-                return yaml.load(stream)
+                return yaml.safe_load(stream)
             except yaml.YAMLError as exc:
                 return None
 
