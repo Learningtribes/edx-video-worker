@@ -68,10 +68,12 @@ def probe_video(VideoFileObject):
         ffprobe_comm,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
-        shell=True
+        shell=True,
+        encoding='utf-8',
+        errors='replace'
     )
 
-    for line in iter(p.stdout.readline, b''):
+    for line in p.stdout:
         if "Duration: " in line:
             # Duration
             vid_duration = line.split('Duration: ')[1].split(',')[0].strip()

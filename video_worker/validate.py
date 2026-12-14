@@ -71,10 +71,12 @@ class ValidateVideo:
             ffcommand,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
-            shell=True
+            shell=True,
+            encoding='utf-8',
+            errors='replace'
         )
 
-        for line in iter(p.stdout.readline, b''):
+        for line in p.stdout:
 
             if 'No such file or directory' in line:
                 return False
@@ -138,10 +140,12 @@ class ValidateVideo:
             ffcommand,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
-            shell=True
+            shell=True,
+            encoding='utf-8',
+            errors='replace'
         )
 
-        for line in iter(p.stdout.readline, b''):
+        for line in p.stdout:
             if "Duration: " in line:
                 # Get duration
                 if "Duration: 00:00:00.0" in line:
