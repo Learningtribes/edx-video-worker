@@ -57,6 +57,18 @@ class GenerateApiTokenTest(unittest.TestCase):
         mock_logger.error.assert_called_with('[ENCODE_WORKER] VEDA token authorization')
 
     @patch('video_worker.generate_apitoken.requests.post')
+    def test_veda_tokengen_sends_grant_in_body(self, mock_post):
+        """
+        Tests the OAuth token request carries `grant_type` in the form body.
+        Django OAuth Toolkit (oauthlib 4) rejects query parameters on the token endpoint.
+        """
+        mock_post.return_value = _json_response(400, {})
+        veda_tokengen()
+        _, kwargs = mock_post.call_args
+        self.assertNotIn('params', kwargs)
+        self.assertEqual(kwargs['data'], {'grant_type': 'client_credentials'})
+
+    @patch('video_worker.generate_apitoken.requests.post')
     def test_veda_tokengen(self, mock_post):
         """
         Tests `veda_tokengen` method works correctly.
