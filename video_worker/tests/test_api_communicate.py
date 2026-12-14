@@ -132,6 +132,8 @@ class ApiCommunicateTest(unittest.TestCase):
             self.assertFalse(mock_send_val_data.called)
         else:
             self.assertTrue(mock_send_val_data.called)
+            # edxval authenticates with JwtAuthentication, which only reads the `JWT` prefix
+            self.assertEqual(communicate_api.val_headers['Authorization'], 'JWT dummy-val-token')
 
     @data(
         (True, 200),

@@ -173,8 +173,9 @@ class VideoImages(object):
                     'generated_images': image_keys
                 }
 
+                # edxval authenticates with JwtAuthentication, which reads only the `JWT` prefix.
                 val_headers = {
-                    'Authorization': 'Bearer {val_token}'.format(val_token=generate_apitoken.val_tokengen()),
+                    'Authorization': 'JWT {val_token}'.format(val_token=generate_apitoken.val_tokengen()),
                     'content-type': 'application/json'
                 }
 

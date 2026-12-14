@@ -76,8 +76,9 @@ class UpdateAPIStatus:
         if self.val_token is None:
             return None
 
+        # edxval authenticates with JwtAuthentication, which reads only the `JWT` prefix.
         self.val_headers = {
-            'Authorization': 'Bearer ' + self.val_token,
+            'Authorization': 'JWT ' + self.val_token,
             'content-type': 'application/json'
         }
         self.send_val_data()

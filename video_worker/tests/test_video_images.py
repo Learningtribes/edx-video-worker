@@ -136,6 +136,9 @@ class VideoImagesTest(unittest.TestCase):
 
             self.assertEqual(mock_post.called, post_called)
             self.assertEqual(mock_post.call_count, post_call_count)
+            for call in mock_post.call_args_list:
+                # edxval authenticates with JwtAuthentication, which only reads the `JWT` prefix
+                self.assertEqual(call[1]['headers']['Authorization'], 'JWT val_api_token')
 
     @mock_aws
     def test_upload_image_keys(self):
