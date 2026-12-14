@@ -328,17 +328,26 @@ class VideoPipeline(object):
         """
         for file in os.listdir(self.video_root):
             if fnmatch.fnmatch(file, '*.ts'):
+                path = os.path.join(self.video_root, file)
+                # Empty segments are never playable.
+                if os.path.getsize(path) == 0:
+                    os.remove(path)
+                    continue
                 TransportVideoObject = VideoFile(
-                    filepath=os.path.join(self.video_root, file)
+                    filepath=path
                 )
                 analyzedTransportVideoObject = util_functions.probe_video(VideoFileObject=TransportVideoObject)
-                if analyzedTransportVideoObject.duration is None:
+                # Only drop when ffprobe completed and still found no duration.
+                # A crashed/unavailable ffprobe (ffprobe_ok=False) must keep the
+                # segment: deleting every .ts leaves a useless m3u8-only upload.
+                ffprobe_ok = getattr(analyzedTransportVideoObject, 'ffprobe_ok', True)
+                if ffprobe_ok and analyzedTransportVideoObject.duration is None:
                     """
                     The Transport stream will fail down or up if a ts file is missing, but we cannot remove the
                     ts from the manifest, as the time will "jump" -- HLS will fail-over to the next lower encode
                     for that ~11 sec or empty file
                     """
-                    os.remove(os.path.join(self.video_root, file))
+                    os.remove(path)
 
         with open(os.path.join(self.video_root, self.manifest), 'w') as m1:
             m1.write('#EXTM3U')

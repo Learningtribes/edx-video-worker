@@ -60,7 +60,12 @@ def status_bar(process):
 
 def probe_video(VideoFileObject):
     """
-    Use ffprobe to determine video metadata
+    Use ffprobe to determine video metadata.
+
+    Sets ``ffprobe_ok`` True only when ffprobe exits 0. Callers must not treat
+    ``duration is None`` as corruption when ``ffprobe_ok`` is False — the pinned
+    4.2.1-static ffprobe can SIGSEGV on MPEG-TS segments and would otherwise
+    look identical to a corrupt file.
     """
     p = subprocess.Popen(
         ['ffprobe', '-hide_banner', VideoFileObject.filepath],
@@ -74,13 +79,17 @@ def probe_video(VideoFileObject):
         if "Duration: " in line:
             # Duration
             vid_duration = line.split('Duration: ')[1].split(',')[0].strip()
-            VideoFileObject.duration = seconds_from_string(
-                duration=vid_duration
-            )
+            if vid_duration.upper() != 'N/A':
+                try:
+                    VideoFileObject.duration = seconds_from_string(
+                        duration=vid_duration
+                    )
+                except (TypeError, ValueError, IndexError):
+                    pass
             # Bitrate
             try:
                 VideoFileObject.bitrate = float(line.split('bitrate: ')[1].strip().split()[0])
-            except ValueError:
+            except (TypeError, ValueError, IndexError):
                 pass
 
         elif "Stream #" in line and 'Video: ' in line:
@@ -92,4 +101,7 @@ def probe_video(VideoFileObject):
                         VideoFileObject.resolution = c.strip()
                     else:
                         VideoFileObject.resolution = c.strip().split(' ')[0]
+
+    p.wait()
+    VideoFileObject.ffprobe_ok = (p.returncode == 0)
     return VideoFileObject

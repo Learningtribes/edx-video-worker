@@ -139,6 +139,28 @@ class VideoPipelineTests(TestCase):
             self.pipeline._manifest_generate()
         self.assertFalse(os.path.exists(os.path.join(self.pipeline.video_root, VIDEO_ID + '_0_000.ts')))
 
+    def test_empty_segments_are_dropped_without_probing(self):
+        self._touch(VIDEO_ID + '_0_000.ts', size=0)
+        self.pipeline.manifest_data = []
+        with patch('chunkey.encode_pipeline.util_functions.probe_video') as probe:
+            self.pipeline._manifest_generate()
+        probe.assert_not_called()
+        self.assertFalse(os.path.exists(os.path.join(self.pipeline.video_root, VIDEO_ID + '_0_000.ts')))
+
+    def test_ffprobe_failure_keeps_segments(self):
+        """SIGSEGV / non-zero ffprobe must not wipe every .ts before upload."""
+        self._touch(VIDEO_ID + '_0_000.ts', size=10)
+        self.pipeline.manifest_data = []
+
+        def probe(VideoFileObject):
+            VideoFileObject.duration = None
+            VideoFileObject.ffprobe_ok = False
+            return VideoFileObject
+
+        with patch('chunkey.encode_pipeline.util_functions.probe_video', side_effect=probe):
+            self.pipeline._manifest_generate()
+        self.assertTrue(os.path.exists(os.path.join(self.pipeline.video_root, VIDEO_ID + '_0_000.ts')))
+
     # --- upload -------------------------------------------------------------
 
     def _upload(self, **settings):
