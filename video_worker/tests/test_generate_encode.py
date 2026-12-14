@@ -86,7 +86,7 @@ class CommandGenerateTest(unittest.TestCase):
             self.assertIsNotNone(command_generate.workdir)
             expected_workdir = os.path.join(ENCODE_WORK_DIR, job_id) if job_id else ENCODE_WORK_DIR
             self.assertEqual(command_generate.workdir, expected_workdir)
-            self.assertEqual(result_command, ' '.join(ffcommand))
+            self.assertEqual(result_command, ffcommand)
 
             if mock_data.get('ENFORCE_TARGET_ASPECT', False):
                 self.assertTrue(mock_scalar.called)
@@ -310,3 +310,24 @@ class CommandGenerateTest(unittest.TestCase):
         self.command_generate._destination()
 
         self.assertEqual(self.command_generate.ffcommand, expected_ffcommand)
+
+    def test_generate_returns_argv_list(self):
+        """
+        Tests that `generate` returns the ffmpeg argument list, not a shell string.
+        """
+        self.video.mezz_extension = 'mp4'
+        self.video.mezz_resolution = '1920x1080'
+        self.video.mezz_bitrate = '3500'
+        self.encode.encode_suffix = 'DTH'
+        self.encode.resolution = '720'
+        self.encode.rate_factor = 27
+        self.encode.filetype = 'mp4'
+        self.command_generate.workdir = '/edx/var/veda/ENCODE_WORKDIR/job01'
+
+        expected_argv = [
+            'ffmpeg', '-hide_banner', '-y',
+            '-i', '/edx/var/veda/ENCODE_WORKDIR/job01/XXXXXXXX2016-V00TEST.mp4',
+            '-c:v', 'libx264', '-vf', 'scale=1280:720', '-crf', '27', '-movflags', 'faststart',
+            '/edx/var/veda/ENCODE_WORKDIR/job01/XXXXXXXX2016-V00TEST_DTH.mp4',
+        ]
+        self.assertEqual(self.command_generate.generate(), expected_argv)

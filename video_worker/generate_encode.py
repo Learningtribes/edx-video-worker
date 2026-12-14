@@ -40,7 +40,10 @@ class CommandGenerate:
 
     def generate(self):
         """
-        Generate command for ffmpeg lib
+        Generate the ffmpeg argument list (argv, not a shell string)
+
+        Returns:
+            list of str, or None when the video or encode object is missing
         """
         if self.VideoObject is None:
             logger.error('[ENCODE_WORKER] Command generation: No Video object')
@@ -66,7 +69,7 @@ class CommandGenerate:
         self._bitdepth()
         self._passes()
         self._destination()
-        return ' '.join(self.ffcommand)
+        return self.ffcommand
 
     def _call(self):
         """

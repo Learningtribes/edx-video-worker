@@ -2,6 +2,7 @@
 This file tests the working of Video Worker.
 """
 
+import io
 import os
 import unittest
 
@@ -370,7 +371,7 @@ class VideoWorkerTest(unittest.TestCase):
 
     @data(
         ('', ''),
-        ('video/mp4', 'dummy-ffcommand')
+        ('video/mp4', ['dummy-ffcommand'])
     )
     @unpack
     @patch('video_worker.generate_encode.CommandGenerate.generate')
@@ -420,14 +421,16 @@ class VideoWorkerTest(unittest.TestCase):
             }
         )
     )
+    @patch('video_worker.subprocess.Popen')
     @patch('os.path.exists')
     @patch.object(video_worker_logger, 'error')
-    def test_execute_encode(self, mock_data, mock_logger, mock_exists):
+    def test_execute_encode(self, mock_data, mock_logger, mock_exists, mock_popen):
         """
         Test that `_execute_encode` method worrks correctly.
         """
         expected_output_file = 'dummy-outfile'
-        self.VW.ffcommand = '/dummy/test/path/ffcommand-outfile'
+        self.VW.ffcommand = ['ffmpeg', '-y', '/dummy/test/path/ffcommand-outfile']
+        mock_popen.return_value = Mock(stdout=io.StringIO(''), poll=Mock(return_value=0))
         mock_exists.side_effect = mock_data.get('path_exists', [False, False])
 
         self.assertEqual(self.VW.output_file, expected_output_file)

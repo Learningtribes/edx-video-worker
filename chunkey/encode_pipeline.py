@@ -8,6 +8,7 @@ Generate master manifest, upload (easy, via boto) to output bucket
 """
 
 import os
+import shlex
 import sys
 import subprocess
 import fnmatch
@@ -190,7 +191,7 @@ class VideoPipeline(object):
         '''
         encode_profiles = self.settings.TRANSCODE_PROFILES
         for profile_name, profile in encode_profiles.items():
-            ffcommand = ['ffmpeg -y -i']
+            ffcommand = ['ffmpeg', '-y', '-i']
             ffcommand.append(self.mezz_file)
             """
             Add Audio
@@ -200,9 +201,9 @@ class VideoPipeline(object):
             """
             Add codec
             """
-            ffcommand.append("-pix_fmt yuv420p")
-            ffcommand.append("-profile:v main -level 3.2")
-            ffcommand.append("-maxrate 2M -bufsize 6M")
+            ffcommand.extend(["-pix_fmt", "yuv420p"])
+            ffcommand.extend(["-profile:v", "main", "-level", "3.2"])
+            ffcommand.extend(["-maxrate", "2M", "-bufsize", "6M"])
             ffcommand.append("-c:v")
             ffcommand.append("libx264")
             """
@@ -212,7 +213,7 @@ class VideoPipeline(object):
             SCALING COMMANDS
             """
             scalar = self._scalar_commands(profile=profile)
-            ffcommand.append(scalar)
+            ffcommand.extend(shlex.split(scalar))
             """
             RATE FACTOR
             """
@@ -243,7 +244,7 @@ class VideoPipeline(object):
             ffcommand.append(destination)
             if len(ffcommand) > 0:
 
-                self.encode_list.append(' '.join((ffcommand)))
+                self.encode_list.append(ffcommand)
         return None
 
     def _execute_encode(self):
@@ -253,7 +254,6 @@ class VideoPipeline(object):
                 command,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
-                shell=True,
                 universal_newlines=True
             )
             """

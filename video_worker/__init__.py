@@ -321,12 +321,11 @@ class VideoWorker(object):
             self.ffcommand,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
-            shell=True,
             universal_newlines=True
         )
         Output.status_bar(process=process)
 
-        self.output_file = self.ffcommand.split('/')[-1]
+        self.output_file = os.path.basename(self.ffcommand[-1])
         if not os.path.exists(os.path.join(self.workdir, self.output_file)):
             logger.error('[ENCODE_WORKER] : {id} Encode output file not found'.format(
                 id=self.VideoObject.val_id

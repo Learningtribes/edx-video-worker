@@ -92,24 +92,25 @@ class VideoImages(object):
             generated_images.append(
                 os.path.join(self.work_dir, '{}.png'.format(uuid4().hex))
             )
-            command = ('{ffmpeg} -ss {position} -i {video_file} -y -vf scale={width}:{height}'
-                       ' -vsync 2 -vframes 1 {output_file}'.format(
-                           ffmpeg=self.settings['ffmpeg_compiled'],
-                           position=position,
-                           video_file=self.source_video_file,
-                           width=IMAGE_WIDTH,
-                           height=IMAGE_HEIGHT,
-                           output_file=generated_images[-1]))
+            command = [
+                self.settings['ffmpeg_compiled'],
+                '-ss', str(position),
+                '-i', self.source_video_file,
+                '-y',
+                '-vf', 'scale={}:{}'.format(IMAGE_WIDTH, IMAGE_HEIGHT),
+                '-vsync', '2',
+                '-vframes', '1',
+                generated_images[-1],
+            ]
 
             process = subprocess.Popen(
                 command,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
-                shell=True,
                 universal_newlines=True
             )
             stdoutdata, stderrdata = process.communicate()
-            logger.info('executing command >> %s', command)
+            logger.info('executing command >> %s', ' '.join(command))
             logger.info('command output >> out=%s -- err=%s', stdoutdata, stderrdata)
 
         return_images = []

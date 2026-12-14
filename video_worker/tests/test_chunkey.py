@@ -92,11 +92,19 @@ class VideoPipelineTests(TestCase):
         with self._probe_returning('1280x720'):
             self.pipeline._generate_encode()
         self.assertEqual(len(self.pipeline.encode_list), 7)
-        top = self.pipeline.encode_list[0]
+        top = ' '.join(self.pipeline.encode_list[0])
         self.assertIn('-c:v libx264', top)
         self.assertIn('-crf 17', top)
         self.assertIn('-f hls -hls_time 9 -hls_list_size 0 -s 1920x1080', top)
-        self.assertTrue(top.endswith(os.path.join(self.pipeline.video_root, VIDEO_ID + '_0_.m3u8')))
+        self.assertEqual(self.pipeline.encode_list[0][-1],
+                         os.path.join(self.pipeline.video_root, VIDEO_ID + '_0_.m3u8'))
+
+    def test_hostile_mezz_path_stays_one_argument(self):
+        mezz_file = os.path.join(self.workdir, "clip'; touch MARK; echo ' x.mp4")
+        pipeline = VideoPipeline(mezz_file=mezz_file, settings=self.settings, clean=False)
+        with self._probe_returning('1280x720'):
+            pipeline._generate_encode()
+        self.assertEqual(pipeline.encode_list[0][3], mezz_file)
 
     # --- manifest -----------------------------------------------------------
 
