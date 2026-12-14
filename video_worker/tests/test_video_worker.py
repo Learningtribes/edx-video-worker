@@ -2,12 +2,13 @@
 This file tests the working of Video Worker.
 """
 
+import io
 import os
 import unittest
 
 from ddt import ddt, data, unpack
-from boto.exception import S3ResponseError
-from mock import Mock, patch
+from botocore.exceptions import ClientError
+from unittest.mock import Mock, patch
 
 from video_worker import VideoWorker, logger as video_worker_logger, deliverable_route
 from video_worker.abstractions import Video
@@ -293,15 +294,8 @@ class VideoWorkerTest(unittest.TestCase):
         (
             {
                 'source_file': None,
-                'mock_get_bucket': False,
-                'error_message': '[ENCODE_WORKER] Invalid hotstore S3 bucket'
-            }
-        ),
-        (
-            {
-                'source_file': None,
-                'mock_get_bucket_key': True,
-                'error_message': '[ENCODE_WORKER] : None S3 Intake object not found'
+                'download_error': True,
+                'error_message': '[ENCODE_WORKER] : None S3 Intake object not found / invalid bucket'
             }
         ),
         (
@@ -325,12 +319,12 @@ class VideoWorkerTest(unittest.TestCase):
             }
         )
     )
-    @patch('boto.s3.connection.S3Connection.__init__')
-    @patch('boto.s3.connection.S3Connection.get_bucket')
+    @patch('video_worker.s3_client')
+    @patch('video_worker.download_file')
     @patch.object(video_worker_logger, 'error')
     @patch('os.path.exists')
     @patch('video_worker.validate.ValidateVideo.validate')
-    def test_engine_intake(self, data, mock_valid, mock_exists, mock_logger, mock_get_bucket, mock_conn):
+    def test_engine_intake(self, data, mock_valid, mock_exists, mock_logger, mock_download, mock_s3_client):
         """
         Test that `_engine_intake` method works correctly.
         """
@@ -339,25 +333,23 @@ class VideoWorkerTest(unittest.TestCase):
         self.VW.VideoObject.mezz_extension = '.mp4'
         self.VW.source_file = data.get('source_file', self.VW.source_file)
 
-        # Mock s3 bucket and key
-        bucket = Mock(get_key=Mock(return_value=Mock()))
-
-        # `bucket.get_key` returns None.
-        if data.get('mock_get_bucket_key', False):
-            bucket = Mock(get_key=Mock(return_value=None))
-
         mock_exists.return_value = data.get('path_exists', True)
-        mock_conn.return_value = None
-        mock_get_bucket.return_value = bucket
+        mock_s3_client.return_value = Mock()
         mock_valid.return_value = data.get('validate_valid', False)
+        mock_download.side_effect = None
+        mock_download.return_value = None
 
-        # Throw S3ResponseError on `s3connection.get_bucket`
-        if not data.get('mock_get_bucket', True):
-            mock_get_bucket.side_effect = S3ResponseError(403, 'Forbidden', 'Dummy S3ResponseError.')
+        if data.get('download_error', False):
+            mock_download.side_effect = ClientError(
+                {'Error': {'Code': '403', 'Message': 'Forbidden'}},
+                'GetObject',
+            )
 
         # Add dummy s3 bucket info to settings.
         worker_settings.update({
             'aws_storage_bucket': 'dummy-aws_storage_bucket',
+            'veda_s3_hotstore_bucket': 'dummy-hotstore-bucket',
+            'onsite_worker': False,
         })
         self.VW.settings = worker_settings
 
@@ -379,7 +371,7 @@ class VideoWorkerTest(unittest.TestCase):
 
     @data(
         ('', ''),
-        ('video/mp4', 'dummy-ffcommand')
+        ('video/mp4', ['dummy-ffcommand'])
     )
     @unpack
     @patch('video_worker.generate_encode.CommandGenerate.generate')
@@ -429,14 +421,16 @@ class VideoWorkerTest(unittest.TestCase):
             }
         )
     )
+    @patch('video_worker.subprocess.Popen')
     @patch('os.path.exists')
     @patch.object(video_worker_logger, 'error')
-    def test_execute_encode(self, mock_data, mock_logger, mock_exists):
+    def test_execute_encode(self, mock_data, mock_logger, mock_exists, mock_popen):
         """
         Test that `_execute_encode` method worrks correctly.
         """
         expected_output_file = 'dummy-outfile'
-        self.VW.ffcommand = '/dummy/test/path/ffcommand-outfile'
+        self.VW.ffcommand = ['ffmpeg', '-y', '/dummy/test/path/ffcommand-outfile']
+        mock_popen.return_value = Mock(stdout=io.StringIO(''), poll=Mock(return_value=0))
         mock_exists.side_effect = mock_data.get('path_exists', [False, False])
 
         self.assertEqual(self.VW.output_file, expected_output_file)

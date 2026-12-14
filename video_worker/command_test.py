@@ -5,7 +5,10 @@ generate and fire a test task
 import os
 import sys
 
-import celeryapp
+try:
+    import video_worker.celeryapp as celeryapp
+except ImportError:
+    import celeryapp
 
 
 def fire_task():

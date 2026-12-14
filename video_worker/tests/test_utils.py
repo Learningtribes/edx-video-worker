@@ -7,7 +7,7 @@ from unittest import TestCase
 
 import yaml
 from ddt import data, ddt, unpack
-from mock import patch
+from unittest.mock import patch
 
 from video_worker import utils
 
@@ -133,11 +133,11 @@ class UtilTests(TestCase):
             utils.DEFAULT_CONFIG_FILE_NAME
         )
         with open(default_yaml_config_file, 'r') as config:
-            config_dict = yaml.load(config)
+            config_dict = yaml.safe_load(config)
 
         # read the default static config file
         with open(utils.STATIC_CONFIG_FILE_PATH, 'r') as config:
-            static_config_dict = yaml.load(config)
+            static_config_dict = yaml.safe_load(config)
 
         self.assertDictEqual(
             instance_config,

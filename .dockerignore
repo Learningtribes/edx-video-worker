@@ -1,0 +1,14 @@
+.venv-py313
+.venv
+.git
+**/__pycache__
+*.pyc
+.pytest_cache
+.coverage
+htmlcov
+*.egg-info
+.DS_Store
+ENCODE_WORKDIR
+build
+dist
+# Keep docker/vendor/ffmpeg*.tar.xz in the build context (A29 pin).

@@ -20,7 +20,10 @@ import os
 import subprocess
 import sys
 
-from reporting import Output
+try:
+    from video_worker.reporting import Output
+except ImportError:
+    from reporting import Output
 from video_worker.utils import get_config
 
 settings = get_config()
@@ -61,17 +64,15 @@ class ValidateVideo:
         """
         ffprobe file information
         """
-        ffcommand = 'ffprobe -hide_banner '
-        ffcommand += '\"' + self.filepath + '\"'
-
         p = subprocess.Popen(
-            ffcommand,
+            ['ffprobe', '-hide_banner', self.filepath],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
-            shell=True
+            encoding='utf-8',
+            errors='replace'
         )
 
-        for line in iter(p.stdout.readline, b''):
+        for line in p.stdout:
 
             if 'No such file or directory' in line:
                 return False
@@ -128,17 +129,15 @@ class ValidateVideo:
         return_dict.setdefault('filesize', os.stat(self.filepath).st_size)
 
         # ffprobe file information
-        ffcommand = 'ffprobe -hide_banner '
-        ffcommand += '\"' + self.filepath + '\"'
-
         p = subprocess.Popen(
-            ffcommand,
+            ['ffprobe', '-hide_banner', self.filepath],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
-            shell=True
+            encoding='utf-8',
+            errors='replace'
         )
 
-        for line in iter(p.stdout.readline, b''):
+        for line in p.stdout:
             if "Duration: " in line:
                 # Get duration
                 if "Duration: 00:00:00.0" in line:

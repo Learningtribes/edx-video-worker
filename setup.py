@@ -16,19 +16,18 @@ setup(
     author='',
     author_email='',
     license='',
-    packages=['video_worker'],
-    dependency_links=['https://github.com/yro/chunkey.git'],
+    packages=['video_worker', 'chunkey'],
     package_data={
-        # If any package contains *.txt or *.rst files, include them:
-        '': ['*.txt', '*.rst', '*.yaml'],
+        '': ['*.txt', '*.rst', '*.yaml', '*.json'],
     },
+    include_package_data=True,
     install_requires=[
-        'boto==2.39.0',
-        'requests==2.10.0',
-        'celery==4.1.0',
-        'pyyaml==3.11',
-        'nose==1.3.3',
-        'newrelic'
+        'boto3==1.42.97',
+        'botocore==1.42.97',
+        'requests==2.33.1',
+        'celery==5.6.3',
+        'PyYAML==6.0.3',
+        'newrelic',
     ],
     zip_safe=False
 )

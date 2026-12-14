@@ -17,7 +17,10 @@ import os
 import sys
 
 from video_worker.utils import get_config
-from global_vars import ENCODE_WORK_DIR, TARGET_ASPECT_RATIO, ENFORCE_TARGET_ASPECT
+try:
+    from video_worker.global_vars import ENCODE_WORK_DIR, TARGET_ASPECT_RATIO, ENFORCE_TARGET_ASPECT
+except ImportError:
+    from global_vars import ENCODE_WORK_DIR, TARGET_ASPECT_RATIO, ENFORCE_TARGET_ASPECT
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +40,10 @@ class CommandGenerate:
 
     def generate(self):
         """
-        Generate command for ffmpeg lib
+        Generate the ffmpeg argument list (argv, not a shell string)
+
+        Returns:
+            list of str, or None when the video or encode object is missing
         """
         if self.VideoObject is None:
             logger.error('[ENCODE_WORKER] Command generation: No Video object')
@@ -63,7 +69,7 @@ class CommandGenerate:
         self._bitdepth()
         self._passes()
         self._destination()
-        return ' '.join(self.ffcommand)
+        return self.ffcommand
 
     def _call(self):
         """
