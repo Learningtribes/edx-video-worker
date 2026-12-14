@@ -64,14 +64,10 @@ class ValidateVideo:
         """
         ffprobe file information
         """
-        ffcommand = 'ffprobe -hide_banner '
-        ffcommand += '\"' + self.filepath + '\"'
-
         p = subprocess.Popen(
-            ffcommand,
+            ['ffprobe', '-hide_banner', self.filepath],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
-            shell=True,
             encoding='utf-8',
             errors='replace'
         )
@@ -133,14 +129,10 @@ class ValidateVideo:
         return_dict.setdefault('filesize', os.stat(self.filepath).st_size)
 
         # ffprobe file information
-        ffcommand = 'ffprobe -hide_banner '
-        ffcommand += '\"' + self.filepath + '\"'
-
         p = subprocess.Popen(
-            ffcommand,
+            ['ffprobe', '-hide_banner', self.filepath],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
-            shell=True,
             encoding='utf-8',
             errors='replace'
         )

@@ -62,13 +62,10 @@ def probe_video(VideoFileObject):
     """
     Use ffprobe to determine video metadata
     """
-    ffprobe_comm = 'ffprobe -hide_banner ' + VideoFileObject.filepath
-
     p = subprocess.Popen(
-        ffprobe_comm,
+        ['ffprobe', '-hide_banner', VideoFileObject.filepath],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
-        shell=True,
         encoding='utf-8',
         errors='replace'
     )
