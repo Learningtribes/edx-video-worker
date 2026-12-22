@@ -27,7 +27,7 @@ setup(
         'requests==2.33.1',
         'celery==5.6.3',
         'PyYAML==6.0.3',
-        'newrelic',
+        'newrelic==14.1.0',
     ],
     zip_safe=False
 )

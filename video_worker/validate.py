@@ -24,6 +24,7 @@ try:
     from video_worker.reporting import Output
 except ImportError:
     from reporting import Output
+from chunkey.util_functions import parse_ffprobe_resolution
 from video_worker.utils import get_config
 
 settings = get_config()
@@ -71,45 +72,49 @@ class ValidateVideo:
             encoding='utf-8',
             errors='replace'
         )
-
-        for line in p.stdout:
-
-            if 'No such file or directory' in line:
-                return False
-
-            if 'Invalid data found when processing input' in line:
-                return False
-
-            if "multiple edit list entries, a/v desync might occur, patch welcome" in line:
-                return False
-
-            if "Duration: " in line:
-                """Get and Test Duration"""
-                if "Duration: 00:00:00.0" in line:
-                    return False
-                elif "Duration: N/A, " in line:
-                    return False
-
-                vid_duration = line.split('Duration: ')[1].split(',')[0].strip()
-                duration = Output.seconds_from_string(duration=vid_duration)
-
-                if duration < 1.05:
-                    return False
-
         try:
-            duration
-        except:
-            return False
+            for line in p.stdout:
 
-        """
-        duration test (if not mezz, is equal to mezz)
-        """
-        if self.VideoObject is not None and self.product_file is True:
-            # within five seconds
-            if not (self.VideoObject.mezz_duration - 5) <= duration <= (self.VideoObject.mezz_duration + 5):
+                if 'No such file or directory' in line:
+                    return False
+
+                if 'Invalid data found when processing input' in line:
+                    return False
+
+                if "multiple edit list entries, a/v desync might occur, patch welcome" in line:
+                    return False
+
+                if "Duration: " in line:
+                    """Get and Test Duration"""
+                    if "Duration: 00:00:00.0" in line:
+                        return False
+                    elif "Duration: N/A, " in line:
+                        return False
+
+                    vid_duration = line.split('Duration: ')[1].split(',')[0].strip()
+                    duration = Output.seconds_from_string(duration=vid_duration)
+
+                    if duration < 1.05:
+                        return False
+
+            try:
+                duration
+            except NameError:
                 return False
 
-        return True
+            """
+            duration test (if not mezz, is equal to mezz)
+            """
+            if self.VideoObject is not None and self.product_file is True:
+                # within five seconds
+                if not (self.VideoObject.mezz_duration - 5) <= duration <= (self.VideoObject.mezz_duration + 5):
+                    return False
+
+            return True
+        finally:
+            if p.stdout:
+                p.stdout.close()
+            p.wait()
 
     def get_video_attributes(self):
         return_dict = {}
@@ -136,37 +141,30 @@ class ValidateVideo:
             encoding='utf-8',
             errors='replace'
         )
+        try:
+            for line in p.stdout:
+                if "Duration: " in line:
+                    # Get duration
+                    if "Duration: 00:00:00.0" in line:
+                        return False
+                    elif "Duration: N/A, " in line:
+                        return False
 
-        for line in p.stdout:
-            if "Duration: " in line:
-                # Get duration
-                if "Duration: 00:00:00.0" in line:
-                    return False
-                elif "Duration: N/A, " in line:
-                    return False
-
-                vid_duration = line.split('Duration: ')[1].split(',')[0].strip()
-                return_dict.setdefault(
-                    'duration',
-                    Output.seconds_from_string(duration=vid_duration),
-                )
-            elif "Stream #" in line and 'Video: ' in line:
-                # Resolution
-                codec_array = line.strip().split(',')
-
-                for c in codec_array:
-                    if len(c.split('x')) == 2 and '/' not in c.split('x')[0]:
-                        if '[' not in c:
-                            return_dict.setdefault(
-                                'resolution',
-                                c.strip()
-                            )
-                        else:
-                            return_dict.setdefault(
-                                'resolution',
-                                c.strip().split(' ')[0]
-                            )
-        return return_dict
+                    vid_duration = line.split('Duration: ')[1].split(',')[0].strip()
+                    return_dict.setdefault(
+                        'duration',
+                        Output.seconds_from_string(duration=vid_duration),
+                    )
+                elif "Stream #" in line and 'Video: ' in line:
+                    for c in line.strip().split(','):
+                        resolution = parse_ffprobe_resolution(c)
+                        if resolution:
+                            return_dict.setdefault('resolution', resolution)
+            return return_dict
+        finally:
+            if p.stdout:
+                p.stdout.close()
+            p.wait()
 
 
 def main():

@@ -3,10 +3,19 @@
 
 """
 
-import os
-import sys
-import subprocess
 import datetime
+import os
+import re
+import subprocess
+import sys
+
+# WxH in ffprobe text (reject hex tokens such as 0x31637661).
+RESOLUTION_RE = re.compile(r'(?<![0-9xX])(\d{2,}x\d{2,})')
+
+
+def parse_ffprobe_resolution(fragment):
+    match = RESOLUTION_RE.search(fragment)
+    return match.group(1) if match else None
 
 
 def seconds_from_string(duration):
@@ -74,34 +83,32 @@ def probe_video(VideoFileObject):
         encoding='utf-8',
         errors='replace'
     )
-
-    for line in p.stdout:
-        if "Duration: " in line:
-            # Duration
-            vid_duration = line.split('Duration: ')[1].split(',')[0].strip()
-            if vid_duration.upper() != 'N/A':
+    try:
+        for line in p.stdout:
+            if "Duration: " in line:
+                # Duration
+                vid_duration = line.split('Duration: ')[1].split(',')[0].strip()
+                if vid_duration.upper() != 'N/A':
+                    try:
+                        VideoFileObject.duration = seconds_from_string(
+                            duration=vid_duration
+                        )
+                    except (TypeError, ValueError, IndexError):
+                        pass
+                # Bitrate
                 try:
-                    VideoFileObject.duration = seconds_from_string(
-                        duration=vid_duration
-                    )
+                    VideoFileObject.bitrate = float(line.split('bitrate: ')[1].strip().split()[0])
                 except (TypeError, ValueError, IndexError):
                     pass
-            # Bitrate
-            try:
-                VideoFileObject.bitrate = float(line.split('bitrate: ')[1].strip().split()[0])
-            except (TypeError, ValueError, IndexError):
-                pass
 
-        elif "Stream #" in line and 'Video: ' in line:
-            codec_array = line.strip().split(',')
-            for c in codec_array:
-                # Resolution
-                if len(c.split('x')) == 2:
-                    if '[' not in c:
-                        VideoFileObject.resolution = c.strip()
-                    else:
-                        VideoFileObject.resolution = c.strip().split(' ')[0]
-
-    p.wait()
+            elif "Stream #" in line and 'Video: ' in line:
+                for c in line.strip().split(','):
+                    resolution = parse_ffprobe_resolution(c)
+                    if resolution:
+                        VideoFileObject.resolution = resolution
+    finally:
+        if p.stdout:
+            p.stdout.close()
+        p.wait()
     VideoFileObject.ffprobe_ok = (p.returncode == 0)
     return VideoFileObject

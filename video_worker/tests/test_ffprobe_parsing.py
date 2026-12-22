@@ -13,7 +13,7 @@ import textwrap
 from unittest import TestCase
 from unittest.mock import patch
 
-from chunkey.util_functions import probe_video
+from chunkey.util_functions import parse_ffprobe_resolution, probe_video
 from video_worker.validate import ValidateVideo
 
 # ffprobe 4.2.1-static on a 3 s, 640x360, 24 fps H.264 + AAC mp4
@@ -74,6 +74,10 @@ class FfprobeParsingTests(TestCase):
         self.assertEqual(attributes['resolution'], '640x360')
         self.assertAlmostEqual(attributes['duration'], 3.02)
         self.assertEqual(attributes['filesize'], len(b'not really a video'))
+
+    def test_resolution_parser_ignores_fourcc_hex_tokens(self):
+        self.assertIsNone(parse_ffprobe_resolution('(avc1 / 0x31637661)'))
+        self.assertEqual(parse_ffprobe_resolution(' 640x360 [SAR 1:1 DAR 16:9]'), '640x360')
 
     def test_chunkey_probe_reads_duration_bitrate_and_resolution(self):
         self._fake_ffprobe(FFPROBE_OK)
