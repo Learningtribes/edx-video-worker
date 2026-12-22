@@ -5,8 +5,6 @@ This module is responsible for communication with edx-video-pipeline like sendin
 import json
 import logging
 import os
-import operator
-from functools import reduce
 import requests
 import sys
 
@@ -205,17 +203,16 @@ class UpdateAPIStatus:
         elif r1.status_code == 200:
             # ID is previously extant
             val_api_return = r1.json()
-            # extract course ids, courses will be a list of dicts, [{'course_id': 'image_name'}]
-            course_ids = reduce(operator.concat, (d.keys() for d in val_api_return['courses']))
+            # courses: list of dicts, [{'course_id': 'image_name'}]
+            val_courses = val_api_return.get('courses') or []
+            course_ids = {cid for course in val_courses for cid in course}
 
-            # VAL will not allow duped studio urls to be sent, so
-            # we must scrub the data
-
-            for course_id in self.VideoObject.course_url:
-                if course_id in course_ids:
-                    self.VideoObject.course_url.remove(course_id)
-
-            val_data['courses'] = self.VideoObject.course_url
+            # VAL will not allow duped studio urls to be sent, so scrub existing ids.
+            val_data['courses'] = [
+                cid for cid in self.VideoObject.course_url
+                if cid not in course_ids
+            ]
+            self.VideoObject.course_url = val_data['courses']
 
             # Double check for profiles in case of overwrite
             val_data['encoded_videos'] = []

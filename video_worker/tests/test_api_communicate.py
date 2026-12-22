@@ -286,6 +286,55 @@ class ApiCommunicateTest(unittest.TestCase):
                 self.assertTrue(mock_put.called)
             mock_logger.error.assert_called_with(expected_error_message)
 
+    @patch('video_worker.api_communicate.requests.put')
+    @patch('video_worker.api_communicate.requests.get')
+    def test_send_val_data_scrubs_courses_already_in_val_multi_dict(
+            self, mock_get, mock_put,
+    ):
+        """Python 3: VAL may return multiple course dicts; scrub without mutating while iterating."""
+        payload = {
+            'courses': [
+                {'course-a': 'image-a'},
+                {'course-b': 'image-b'},
+            ],
+            'encoded_videos': [],
+        }
+        mock_get.return_value = _json_response(200, payload)
+        mock_put.return_value = _json_response(201, payload)
+        communicate_api = self.setup_api(
+            VideoObject=self.Video,
+            val_token='dummy-val-token',
+            val_id='dummy-val-id',
+            course_url=['course-a', 'course-c'],
+            val_video_status=self.val_video_status,
+        )
+
+        communicate_api.send_val_data()
+
+        mock_put.assert_called_once()
+        put_body = json.loads(mock_put.call_args[1]['data'])
+        self.assertEqual(put_body['courses'], ['course-c'])
+
+    @patch('video_worker.api_communicate.requests.put')
+    @patch('video_worker.api_communicate.requests.get')
+    def test_send_val_data_empty_val_courses_list(self, mock_get, mock_put):
+        payload = {'courses': [], 'encoded_videos': []}
+        mock_get.return_value = _json_response(200, payload)
+        mock_put.return_value = _json_response(201, payload)
+        communicate_api = self.setup_api(
+            VideoObject=self.Video,
+            val_token='dummy-val-token',
+            val_id='dummy-val-id',
+            course_url=['only-course'],
+            val_video_status=self.val_video_status,
+        )
+
+        communicate_api.send_val_data()
+
+        mock_put.assert_called_once()
+        put_body = json.loads(mock_put.call_args[1]['data'])
+        self.assertEqual(put_body['courses'], ['only-course'])
+
     @data(
         (False, 400, ''),
         (True, 400, '[ENCODE_WORKER] VEDA API: API config'),
