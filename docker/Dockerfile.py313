@@ -5,11 +5,12 @@
 # (see docker/fetch-ffmpeg.sh) to avoid flaky johnvansickle downloads under qemu.
 FROM python:3.13-slim-bookworm
 
+# S3 endpoint is compose-time only (see edx-video-pipeline docker/py313/docker-compose.yml),
+# not baked into the image, so production uses real AWS defaults.
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    VEDA_ENCODE_WORKER_CFG=/edx/etc/veda/instance_config.yaml \
-    AWS_ENDPOINT_URL_S3=http://localstack:4566
+    VEDA_ENCODE_WORKER_CFG=/edx/etc/veda/instance_config.yaml
 
 ARG FFMPEG_URL=https://johnvansickle.com/ffmpeg/old-releases/ffmpeg-4.2.1-amd64-static.tar.xz
 ARG FFMPEG_SHA256=93584d7bd016fa1ba484610477890e34925bdc88c6e013249bdd963a69485654

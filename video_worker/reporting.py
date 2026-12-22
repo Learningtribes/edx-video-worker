@@ -4,7 +4,7 @@ Quick and dirty error handling & logging
 """
 
 import boto3
-from botocore.exceptions import NoCredentialsError
+from botocore.exceptions import BotoCoreError, ClientError, NoCredentialsError
 import os
 import socket
 import sys
@@ -110,17 +110,16 @@ class EmailAlert(object):
 
         try:
             client = boto3.client('ses', region_name='us-east-1')
-        except NoCredentialsError:
+            client.send_email(
+                Source=self.sender,
+                Destination={'ToAddresses': list(self.recipients)},
+                Message={
+                    'Subject': {'Data': email_subject},
+                    'Body': {'Text': {'Data': email_body}},
+                },
+            )
+        except (NoCredentialsError, BotoCoreError, ClientError):
             return
-
-        client.send_email(
-            Source=self.sender,
-            Destination={'ToAddresses': list(self.recipients)},
-            Message={
-                'Subject': {'Data': email_subject},
-                'Body': {'Text': {'Data': email_body}},
-            },
-        )
 
 
 def main():
